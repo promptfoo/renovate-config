@@ -1,4 +1,4 @@
-name: Validate Renovate Config
+name: Validate Dependabot config
 
 on:
   pull_request:
@@ -12,7 +12,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: 26
-      - run: npx --yes --package renovate -- renovate-config-validator default.json
+      - name: Check the Actions update configuration
+        run: |
+          ruby -ryaml -e '
+            config = YAML.safe_load_file(".github/dependabot.yml")
+            abort "Expected Dependabot version 2" unless config.fetch("version") == 2
+            actions = config.fetch("updates").any? do |entry|
+              entry["package-ecosystem"] == "github-actions" && entry["directory"] == "/"
+            end
+            abort "Missing root GitHub Actions updates" unless actions
+          '
